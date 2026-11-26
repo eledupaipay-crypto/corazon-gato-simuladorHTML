@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Corazón felino — Simulador interactivo</title>
+<style>
+:root{--bg:#0b1020;--panel:#121a2e;--panel2:#18233a;--text:#eaf1ff;--muted:#a8b6ce;--accent:#fb7185;--blue:#55b6ff;--green:#55d6a5;--line:#263653}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 0,#1a2948 0%,var(--bg) 55%);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:22px clamp(16px,4vw,48px);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{font-weight:800;letter-spacing:.08em;color:#ffd1dc}.brand span{color:var(--muted);font-weight:500;letter-spacing:0}
+main{max-width:1440px;margin:auto;padding:22px clamp(12px,3vw,36px) 40px}.intro h1{font-size:clamp(26px,4vw,40px);margin:0 0 6px}.intro p{margin:0;color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(290px,.85fr);gap:18px;margin-top:22px}
+.panel{background:linear-gradient(145deg,var(--panel),#0f1729);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 14px 40px #0003}
+.viewer{position:relative;min-height:500px;overflow:hidden;background:radial-gradient(ellipse at center,#283a5d 0,#131e34 45%,#0c1424 75%)}
+#stage{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.viewer-label{position:absolute;top:14px;left:16px;padding:8px 12px;border:1px solid #ffffff22;background:#0b1020bb;border-radius:12px;color:#c9d9f4;font-size:12px;backdrop-filter:blur(6px)}
+.viewer-hint{position:absolute;bottom:14px;left:16px;color:#a8b6ce;font-size:12px;background:#0b1020aa;padding:7px 10px;border-radius:9px}
+.controls{padding:16px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+button{cursor:pointer;color:var(--text);background:#233351;border:1px solid #405477;border-radius:10px;padding:10px 13px;font:inherit;font-weight:650;transition:.15s}
+button:hover{filter:brightness(1.2);transform:translateY(-1px)}button.active{background:#9f3455;border-color:#fb7185}button.primary{background:#d84f72;border-color:#f9839f}
+select{background:#233351;color:var(--text);border:1px solid #405477;border-radius:10px;padding:10px;font:inherit}
+.side{display:flex;flex-direction:column;gap:14px}.box{padding:18px}.box h2{font-size:18px;margin:0 0 12px}.box p{color:var(--muted);margin:8px 0}
+.phase{font-size:13px;color:#ffd1dc;text-transform:uppercase;letter-spacing:.09em}.flow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}.flow-step{padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:#101a2d;color:var(--muted);font-size:12px}.flow-step.on{border-color:var(--accent);color:white;background:#793349}
+.info-card{min-height:140px}.info-card h3{margin:0 0 8px;color:#ffd1dc;font-size:20px}.info-card p{color:#d1def2}.legend{display:flex;gap:14px;font-size:13px;color:var(--muted);flex-wrap:wrap}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}.red{background:#ff526f}.blue{background:#4aaaff}
+.sliderrow{display:flex;gap:10px;align-items:center;width:100%;color:var(--muted);font-size:13px}.sliderrow input{flex:1;accent-color:var(--accent)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.tab{font-size:13px;padding:8px 10px}.textblock{color:#d3def0;font-size:14px}.quiz label{display:block;padding:9px;border:1px solid var(--line);border-radius:9px;margin:7px 0;cursor:pointer}.quiz label:hover{background:#1d2a42}.quiz input{accent-color:var(--accent)}#feedback{margin-top:10px;font-weight:700}
+footer{margin-top:20px;color:#8192ae;font-size:12px;text-align:center}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.viewer{min-height:440px}}
+@media(max-width:540px){header{padding:16px}.viewer{min-height:360px}.controls button{flex:1}.intro p{font-size:14px}}
+</style>
+</head>
+<body>
+<header><div class="brand">FELI<span>LAB</span> <span>· SIMULADOR ANATÓMICO</span></div><div class="legend"><span><i class="dot red"></i>Sangre oxigenada</span><span><i class="dot blue"></i>Sangre con poco oxígeno</span></div></header>
+<main>
+<section class="intro"><h1>¿Cómo funciona el corazón de un gato?</h1><p>Explora sus estructuras, observa el ciclo cardíaco y sigue el recorrido de la sangre.</p></section>
+<div class="layout">
+<section class="panel">
+<div class="viewer"><canvas id="stage"></canvas><div class="viewer-label" id="modeLabel">Vista 3D · Anatomía esquemática</div><div class="viewer-hint">Arrastra para girar · rueda o pellizca para acercar</div></div>
+<div class="controls">
+<button id="play" class="primary">▶ Latido</button><button id="reset">↺ Reiniciar vista</button><button id="flowBtn">⇢ Flujo sanguíneo</button><button id="cutBtn">◉ Corte anatómico</button>
+<div class="sliderrow"><label for="speed">Velocidad del latido</label><input id="speed" type="range" min=".4" max="2" value="1" step=".1"><span id="speedVal">1.0×</span></div>
+</div>
+</section>
+<aside class="side">
+<section class="panel box info-card"><div class="phase" id="phase">Fase: reposo</div><h2 id="selectedTitle">Selecciona una estructura</h2><p id="selectedDesc">Haz clic en una región del modelo para aprender qué hace. El esquema es didáctico y simplificado.</p><div class="flow"><span class="flow-step" id="step1">1 · Llenado</span><span class="flow-step" id="step2">2 · Aurículas</span><span class="flow-step" id="step3">3 · Ventrículos</span></div></section>
+<section class="panel box"><h2>Ruta de la sangre</h2><div class="textblock">La sangre que llega del cuerpo entra al lado derecho del corazón, va a los pulmones a oxigenarse, vuelve al lado izquierdo y es impulsada hacia todo el organismo.</div><div class="flow"><span class="flow-step">Cuerpo</span><span>→</span><span class="flow-step">Derecho</span><span>→</span><span class="flow-step">Pulmones</span><span>→</span><span class="flow-step">Izquierdo</span><span>→</span><span class="flow-step">Cuerpo</span></div></section>
+<section class="panel box"><h2>Explora las partes</h2><div class="tabs" id="parts">
+<button class="tab" data-part="rightAtrium">Aurícula derecha</button><button class="tab" data-part="rightVentricle">Ventrículo derecho</button><button class="tab" data-part="leftAtrium">Aurícula izquierda</button><button class="tab" data-part="leftVentricle">Ventrículo izquierdo</button><button class="tab" data-part="valves">Válvulas</button><button class="tab" data-part="aorta">Aorta</button><button class="tab" data-part="pulmonary">Arteria pulmonar</button><button class="tab" data-part="venaCava">Venas cavas</button></div></section>
+<section class="panel box quiz"><h2>Comprueba lo aprendido</h2><p>¿Qué cavidad impulsa la sangre hacia la circulación general?</p><label><input type="radio" name="q" value="a"> Aurícula derecha</label><label><input type="radio" name="q" value="b"> Ventrículo izquierdo</label><label><input type="radio" name="q" value="c"> Aurícula izquierda</label><button id="check">Comprobar</button><div id="feedback"></div></section>
+</aside>
+</div>
+<footer>Simulador educativo simplificado. No sustituye la evaluación veterinaria ni representa mediciones fisiológicas reales.</footer>
+</main>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const canvas=document.querySelector('#stage'), scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(40,1,.1,100);camera.position.set(0,0,9);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+scene.add(new THREE.HemisphereLight(0xbad5ff,0x20122c,2));const light=new THREE.DirectionalLight(0xffffff,3);light.position.set(4,5,8);scene.add(light);const fill=new THREE.PointLight(0xff567d,30);fill.position.set(-4,0,3);scene.add(fill);
+const heart=new THREE.Group();scene.add(heart);
+const matRed=new THREE.MeshPhysicalMaterial({color:0xc83455,roughness:.32,metalness:.02,clearcoat:.4}), matDark=new THREE.MeshPhysicalMaterial({color:0x762743,roughness:.4}),matBlue=new THREE.MeshPhysicalMaterial({color:0x398dce,roughness:.28,clearcoat:.35}),matPink=new THREE.MeshPhysicalMaterial({color:0xf06d88,roughness:.3});
+function ellipsoid(name,pos,scale,mat){const m=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),mat);m.position.set(...pos);m.scale.set(...scale);m.userData.part=name;heart.add(m);return m}
+function tube(name,pts,r,mat){const curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));const m=new THREE.Mesh(new THREE.TubeGeometry(curve,40,r,12,false),mat);m.userData.part=name;heart.add(m);return m}
+// A stylized model assembled from forms; interaction targets and flow are pedagogic rather than a clinical anatomical reconstruction.
+const structures=[];
+structures.push(ellipsoid('rightAtrium',[-.85,.75,.15],[.75,.75,.65],matBlue));
+structures.push(ellipsoid('leftAtrium',[.85,.75,.15],[.72,.72,.65],matRed));
+structures.push(ellipsoid('rightVentricle',[-.65,-.45,.25],[.82,1.05,.72],matBlue));
+structures.push(ellipsoid('leftVentricle',[.65,-.5,.35],[.95,1.2,.8],matRed));
+structures.push(ellipsoid('septum',[0,-.15,.5],[.16,1.3,.35],matDark));
+structures.push(tube('aorta',[[.65,.4,.2],[.65,1.15,.25],[.5,1.65,.2],[.2,1.8,.2],[-.1,1.65,.2]],.22,matRed));
+structures.push(tube('pulmonary', [[-.5,.35,.3],[-.65,1.1,.4],[-1.05,1.35,.4],[-1.4,1.1,.35]],.19,matBlue));
+structures.push(tube('venaCava', [[-1.05,1.55,.2],[-1.05,1.1,.2],[-.95,.8,.2]],.18,matBlue));
+structures.push(tube('venaCava', [[-1.15,-1.5,.2],[-1.1,-.9,.2],[-.95,-.3,.2]],.18,matBlue));
+structures.push(tube('pulmonary', [[1.1,1.55,.1],[1.05,1.15,.1],[.95,.85,.1]],.16,matRed));
+const valveMeshes=[];
+for(const p of [[-.1,.35,.7],[.1,.35,.7],[-.1,-.25,.7],[.1,-.25,.7]]){const v=ellipsoid('valves',p,[.13,.22,.12],matPink);valveMeshes.push(v)}
+const flowGroup=new THREE.Group();heart.add(flowGroup);const flowDots=[];
+for(let i=0;i<18;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(.075,12,12),new THREE.MeshBasicMaterial({color:i<9?0x55b6ff:0xff5b73}));flowGroup.add(d);flowDots.push(d)}
+let flowVisible=false,cut=false,playing=false,rotX=0,rotY=0,zoom=1,speed=1,phaseT=0,selected=null;
+const info={
+rightAtrium:['Aurícula derecha','Recibe la sangre con poco oxígeno que regresa del cuerpo, principalmente por las venas cavas.'],
+rightVentricle:['Ventrículo derecho','Impulsa la sangre hacia los pulmones a través de la arteria pulmonar para que se oxigene.'],
+leftAtrium:['Aurícula izquierda','Recibe de los pulmones la sangre oxigenada y la pasa al ventrículo izquierdo.'],
+leftVentricle:['Ventrículo izquierdo','Su contracción impulsa la sangre oxigenada hacia la aorta y el resto del cuerpo.'],
+valves:['Válvulas cardíacas','Se abren y cierran según las diferencias de presión para ayudar a que la sangre avance en un solo sentido.'],
+aorta:['Aorta','Es la arteria principal que distribuye la sangre oxigenada desde el ventrículo izquierdo al organismo.'],
+pulmonary:['Vía pulmonar','La arteria pulmonar lleva sangre desde el ventrículo derecho hacia los pulmones. Las venas pulmonares retornan sangre oxigenada a la aurícula izquierda.'],
+venaCava:['Venas cavas','Devuelven a la aurícula derecha la sangre que circuló por el cuerpo.'],
+septum:['Tabique cardíaco','Separación muscular entre los lados derecho e izquierdo del corazón que evita que se mezclen directamente.']
+};
+function selectPart(key){selected=key;const v=info[key]||['Estructura','Parte del modelo anatómico.'];document.querySelector('#selectedTitle').textContent=v[0];document.querySelector('#selectedDesc').textContent=v[1];structures.forEach(m=>{if(m.userData.part===key)m.material=matPink;else if(m.userData.part==='rightAtrium'||m.userData.part==='rightVentricle')m.material=matBlue;else if(m.userData.part==='leftAtrium'||m.userData.part==='leftVentricle'||m.userData.part==='aorta')m.material=matRed;else if(m.userData.part==='septum')m.material=matDark;else if(m.userData.part==='pulmonary'||m.userData.part==='venaCava')m.material=matBlue});}
+document.querySelectorAll('[data-part]').forEach(b=>b.onclick=()=>selectPart(b.dataset.part));
+const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let down=null;
+canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,rx:rotX,ry:rotY};canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(!down)return;rotY=down.ry+(e.clientX-down.x)*.008;rotX=down.rx+(e.clientY-down.y)*.008;});
+canvas.addEventListener('pointerup',e=>{if(!down)return;const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y);if(moved<6){const rect=canvas.getBoundingClientRect();pointer.x=(e.clientX-rect.left)/rect.width*2-1;pointer.y=-((e.clientY-rect.top)/rect.height*2-1);raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(heart.children,true).find(h=>h.object.userData.part);if(hit)selectPart(hit.object.userData.part)}down=null});
+canvas.addEventListener('wheel',e=>{zoom=Math.max(.65,Math.min(1.8,zoom+(e.deltaY>0?-.08:.08)));e.preventDefault()},{passive:false});
+function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}window.addEventListener('resize',resize);
+document.querySelector('#play').onclick=()=>{playing=!playing;document.querySelector('#play').textContent=playing?'❚❚ Pausar':'▶ Latido';};
+document.querySelector('#flowBtn').onclick=()=>{flowVisible=!flowVisible;flowGroup.visible=flowVisible;document.querySelector('#flowBtn').classList.toggle('active',flowVisible)};
+document.querySelector('#cutBtn').onclick=()=>{cut=!cut;heart.children.forEach(m=>{if(m.material&&m.userData.part==='septum')m.visible=!cut});document.querySelector('#cutBtn').classList.toggle('active',cut);document.querySelector('#modeLabel').textContent=cut?'Vista 3D · Corte esquemático':'Vista 3D · Anatomía esquemática';};
+document.querySelector('#reset').onclick=()=>{rotX=rotY=0;zoom=1;cut=false;flowVisible=false;flowGroup.visible=false;playing=false;document.querySelector('#play').textContent='▶ Latido';document.querySelector('#flowBtn').classList.remove('active');document.querySelector('#cutBtn').classList.remove('active');document.querySelector('#modeLabel').textContent='Vista 3D · Anatomía esquemática'};
+document.querySelector('#speed').oninput=e=>{speed=+e.target.value;document.querySelector('#speedVal').textContent=speed.toFixed(1)+'×'};
+document.querySelector('#check').onclick=()=>{const ans=document.querySelector('input[name=q]:checked'),f=document.querySelector('#feedback');if(!ans){f.textContent='Selecciona una respuesta.';f.style.color='#ffd166'}else if(ans.value==='b'){f.textContent='¡Correcto! El ventrículo izquierdo impulsa sangre hacia la circulación general.';f.style.color='#55d6a5'}else{f.textContent='Inténtalo de nuevo. Revisa qué cavidad bombea sangre hacia la aorta.';f.style.color='#fb7185'}};
+function animate(t){requestAnimationFrame(animate);const dt=Math.min(.04,(t-(animate.last||t))/1000);animate.last=t;phaseT+=dt*speed*(playing?1:0);const beat=playing?Math.sin(phaseT*6.2)*.08:0;heart.rotation.x=rotX;heart.rotation.y=rotY;heart.scale.setScalar(zoom);heart.scale.y*=1+beat;heart.scale.x*=1-beat*.25;
+const phase=(phaseT*1.25)%3;document.querySelector('#phase').textContent=playing?(phase<1?'Fase: llenado (diástole)':phase<1.8?'Fase: contracción auricular':'Fase: contracción ventricular'):'Fase: reposo';['step1','step2','step3'].forEach((id,i)=>document.getElementById(id).classList.toggle('on',playing&&((phase<1&&i===0)||(phase>=1&&phase<1.8&&i===1)||(phase>=1.8&&i===2))));
+flowDots.forEach((d,i)=>{const q=(t/1000*.65*speed+i/flowDots.length)%1;const path=i<9?[[ -.9,.65,.3],[-.65,-.3,.3],[-.7,-1.2,.3],[-1.1,.3,.3],[.9,.7,.3],[.7,-.4,.3],[.6,-1.2,.3]]:[[.65,-.4,.5],[.65,1.25,.3],[.1,1.6,.3],[-.8,1.1,.3]];const idx=Math.floor(q*(path.length-1)),f=q*(path.length-1)-idx;const a=path[idx],b=path[Math.min(idx+1,path.length-1)];d.position.set(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f);d.visible=flowVisible});
+renderer.render(scene,camera)}resize();flowGroup.visible=false;animate(0);
+</script>
+</body>
+</html>
